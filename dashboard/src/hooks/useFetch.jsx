@@ -2,12 +2,12 @@ import {useEffect,useState} from 'react'
 import {toast} from 'react-toastify'
 
 export default ([url,changed],cb) =>{
-    const [data,setData] = useState({})
-    const [loading,setLoading] = useState(false)    //
+    const [data,setData] = useState(null)
+    const [fetchLoader,setFetchLoader] = useState(false)    //
   
     useEffect(()=>{fetchData()}, [url,changed])
     const fetchData = async (/*{page}*/) =>{
-        setLoading(true)          
+        setFetchLoader(true)          
         try {
             let res = await fetch(url,{credentials: 'include'});
                   let data = await res.json();
@@ -15,9 +15,9 @@ export default ([url,changed],cb) =>{
                   cb&&cb(data)//if(data.length)cache[status]=data;
                   setData(data/*.filter(d=>d.status==statusRef.current.value)*/);
               }catch(err) {toast.error(err.message);}// (err) {  }
-              finally{setLoading(false);}
+              finally{setFetchLoader(false);}
       }
-  return {data,loading}
+  return {data,fetchLoader}
 }
                       
                       
