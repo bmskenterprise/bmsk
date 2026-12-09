@@ -1,5 +1,5 @@
 import {useEffect,useState,} from 'react';
-import {useNavigate,useSearchParams,} from 'react-router-dom';
+import {useSearchParams,} from 'react-router-dom';
 import {toast} from 'react-toastify';
 import {formatDistanceToNow} from 'date-fns';
 import {MdCancel} from 'react-icons/md';
@@ -9,23 +9,21 @@ import {useTheme} from '../../contexts/ThemeContext'
 import {useSocket} from '../../contexts/SocketContext'
 import {useNotification} from '../../contexts/NotificationContext';
 import {useAdminAuth} from '../../contexts/AdminAuthContext'
-import changeStatus from '../../utils/changeStatus';
 import {launchDate,getCurrentLocalDate,getLocalDateTimeFromUTC} from '../../utils/date';
 import {ScrollViewV,ScrollViewH,FlexH,GapH,GapV,StripedList,Field,DatePicker,Select,TinyIcon,ApproveButton,RejectButton,PaginationBar,Center,Loader,Spinner} from '../../components/styles/Admin.style';
-import useObjectFetch from '../../hooks/useFetch'
+import changeStatus from '../../utils/changeStatus';
+import useFetch from '../../hooks/useFetch'
 import url from '../../config/url.js';
 import Reject from '../../components/Reject'
 import AdminPIN from '../../components/AdminPIN';
 import Pages from '../../components/Pagination'
 
 export default  () =>{
-    const navigate = useNavigate();
     const isMobile = useMediaQuery({maxWidth:768});
     const {thememode,themeData:{themeBackground},modeData:{backPrimary,textPrimary}} = useTheme();
     const {appData,admin} = useAdminAuth();
     const accesses = admin?.accesses
     const {socket} = useSocket()  ;
-    //const {backPrimary,textPrimary} = modeData
     const {failedCounts:{deposit},reducePendingCounts} = useNotification();
     const [searchParams,setSearchParams] = useSearchParams()
     const [status,user,txn,gateway,/*type,*/fromDate,toDate,limit,page] = [searchParams.get('status')||'pending',searchParams.get('user')||'',searchParams.get('txn')||'',searchParams.get('gateway')||'',/*searchParams.get('type')||'',*/searchParams.get('from')||'',searchParams.get('to')||'',searchParams.get('limit')||'20',searchParams.get('page')||'1']  ;
@@ -35,11 +33,14 @@ export default  () =>{
     const [depositHistory, setDepositHistory] = useState({deposits:[],pagination:{totalPage:1,currentPage:1,limit:20}});
     const mbankIcons = appData?.mbanks ? Object.fromEntries(appData.mbanks.map(item=>[item.name,item.icon])) :{};
     const errorlist = {width:'100%',marginBottom:'1rem'}
-    const [init,setInit] = useState(false)
+    const [changed,setChanged] = useState(0)
     const [selected,setSelected] = useState([])
     let [filterTerm,setFilterTerm]=useState({status,user,txn,gateway,/*type,*/fromDate,toDate,limit,page});
     let hasAccess = accesses?.includes('modify-deposit-history');
     let msg = 'You don\'t have modify permission'
+    const depositURL = `${url.urlDepositHistory}?status=${status?.toUpperCase()}&user=${user}&txn=${txn}&gateway=${gateway}&from=${fromDate}&to=${toDate}&limit=${limit}&page=${page}`;
+      const {data,fetchLoader} = useFetch([depositURL,changed]);
+    //const {backPrimary,textPrimary} = modeData
     //const gateway = searchParams.get('gateway') || '';
     /*const check = (id)=>{
         let i=selected.indexOf(id)
@@ -47,11 +48,14 @@ export default  () =>{
         else{setSelected(prev=> [...prev,String(id)]);}
     };*/
     //const {start,clear} = useLongPress(check)//if(data.length)cache[status]=data;
-    const {data,loading} = useObjectFetch(`${url.urlDepositHistory}?status=${status.toUpperCase()}&user=${user}&txn=${txn}&gateway=${gateway}&from=${fromDate}&to=${toDate}&limit=${limit}&page=${page}`)  ;
 
     useEffect(()=>{
         reducePendingCounts('deposit')
-        setSearchParams(prev=>{prev.set('status',status);prev.set('limit'limit);prev.set('page',page);return prev},{replace:true})
+        setSearchParams(prev=> {
+            !status&& prev.set('status','pending')
+            !Number(page)&& prev.set('page','1')
+            return prev
+        },{replace:true})
     }, [])
     useEffect(()=>{
         if(admin) socket.emit('admin:deposit-history:seen',admin?.id)
@@ -61,16 +65,13 @@ export default  () =>{
         setFilterTerm ({status,user,txn,gateway,/*type,*/fromDate,toDate,limit,page});
     },[status,user,txn,gateway,/*type,*/fromDate,toDate,limit]);
     
-    const fetchDepositHistory = async (/*{page}*/) =>{ 
+    //const fetchDepositHistory = async (/*{page}*/) =>{ 
             //setLoading(true)
-            try {
-                let res = await fetch(`${url.urlDepositHistory}?status=${status.toUpperCase()}&user=${user}&txn=${txn}&gateway=${gateway}&type=${type}&from=${fromDate}&to=${toDate}&limit=${limit}&page=${page}`,{credentials:'include'});
+                /*let res = await fetch(`${url.urlDepositHistory}?status=${status.toUpperCase()}&user=${user}&txn=${txn}&gateway=${gateway}&type=${type}&from=${fromDate}&to=${toDate}&limit=${limit}&page=${page}`,{credentials:'include'});
                 let data = await res.json();
                 if(!res.ok) throw new Error(data.error||'failed to fetch history');
-                setDepositHistory(data/*.filter(d=>d.status==statusRef.current.value)*/);
-            }catch(e) {toast.error(e.message)}
+                setDepositHistory(data/*.filter(d=>d.status==statusRef.current.value)*//*);
             //finally { setLoading(false); }
-        }
         
         //if(!accesses?.includes('modify-deposit-history')) {toast.info('you don\'t have deposit modify permission');return}  //
         
@@ -88,7 +89,6 @@ export default  () =>{
         
     
     /*deleteTXN    setLoading(true)
-        try{//res.json())
                         let res= await fetch(
                             url.urlDepositInit,
                             {
@@ -104,14 +104,15 @@ export default  () =>{
                     finally{setLoading(false)}
                 }*/
                       
-    const onSuccess = (id) => {
+    const onStatusChange = (id,status,feedback) => {
         if(!hasAccess) {toast.info(msg);return}
-        AdminPIN([thememode,themeBackground],{cb:changeStatus,data:{url:`${url.urlDeposit}/${id}`,status:'SUCCESS'}},'OK');
+        setFailedId(null);
+        setLoading(true)
+        AdminPIN([thememode,themeBackground],{cb:changeStatus,data:{url:`${url.urlDeposit}/${id}`,status,feedback,onSuccess:e=>setChanged(new Date().getTime())}},'OK');
+        setLoading(false)
     }
     const onFailed = (id,feedback) => {
-        setFailedId(null);
         if(!hasAccess) {toast.info(msg);return}
-        AdminPIN([thememode,themeBackground],{cb:changeStatus,data:{url:`${url.urlDeposit}/${id}`,status:'FAILED',feedback}},'REJECT')
     }
                           
     const filter = (e) =>{e.preventDefault()
@@ -153,8 +154,7 @@ export default  () =>{
                     <button type='submit'>filter</button>
                     </FlexH> 
                 </form></FlexH>
-            {/*init&& <Form>
-                    <Form.Control type='text' placeholder='Ref' />
+                    {/*<Form.Control type='text' placeholder='Ref' />
                     <Form.Control.Feedback>{errors?.ref }</Form.Control.Feedback>
                 </Form.Group>
                 <Form.Group>
@@ -167,26 +167,26 @@ export default  () =>{
                 </Form.Group>
                 <Form.Group>
                     <Form.Control type='number' placeholder='Transaction Amount' />
-                    <Form.Control.Feedback>{errors?.amount }</Form.Control.Feedback>
                 </Form.Group>
                 <Form.Group>
                     <Form.Control type='number' placeholder='Admin PIN' />
-                    <Form.Control.Feedback>{errors?.adminPIN }</Form.Control.Feedback>
                 </Form.Group></Form>*/}
             <ScrollViewV style={{width:'100%',height:'70%',marginTop:'4rem'}}>
             <ScrollViewH style={{width:'100%',height:'100%'}}>
                 {/*<thead><tr>{fields.map((f,i)=> <th key={i}>{f}</th>)}</tr></thead><tbody>*/}
-                {data?.deposits?.map(({_id,updatedAt,txn,screenshot,user,amount,extra,status,gateway})=> <StripedList style={{width:isMobile?'64rem':'100%',fontSize:'1.2rem'}} key={_id}/*onMouseDown={e=>start(_id)} onMouseUp={clear} onMouseLeave={clear} onTouchStart={e=>start(_id)} onTouchEnd={clear} onTouchCancel={clear} style={{marginBottom:'1rem'}}*/ >
+                {data?.deposits?.map(({_id,updatedAt,txn,screenshot,user,amount,extra,status,gateway,modifiedBy})=> <StripedList style={{width:isMobile?'64rem':'100%',fontSize:'1.2rem'}} key={_id}/*onMouseDown={e=>start(_id)} onMouseUp={clear} onMouseLeave={clear} onTouchStart={e=>start(_id)} onTouchEnd={clear} onTouchCancel={clear} style={{marginBottom:'1rem'}}*/ >
                     <div style={{width:'25%'}} onMouseOver={e=>setHovered(true)} onMouseOut={e=>setHovered(false)}>{hovered?formatDistanceToNow(updatedAt,{addSuffix:true}): getLocalDateTimeFromUTC(updatedAt)}</div>
                     <div style={{width:'20%'}}>{user?.username}</div>
                     <FlexH y='center' style={{width:'30%'}}><TinyIcon src={mbankIcons[gateway]}/><GapH x='0.5'/>{txn||(screenshot&&<TinyIcon src={screenshot} onClick={e=>window.open(screenshot)}/>)}</FlexH>
                     {/*<div style={{width:'15%'}}>{balanceType}</div>*/}
                     <div style={{width:'15%'}}>&#2547;{amount} {/*<small>({extra})</small>*/}</div>
-                    {/*<td>{billMonth}</td>
-                    <td>{username}</td>*/}
-                    {status=='PENDING'&&<div style={{marginLeft:'auto',width:'10%',position:'relative'}}>
-                        <ApproveButton onClick={e=>onSuccess(_id)} disabled={!hasAccess}>OK</ApproveButton><RejectButton onClick={e=>{e.stopPropagation();setFailedId(_id)}} disabled={!hasAccess}>Reject</RejectButton>
-                        {failedId==_id&&<Reject belong={{id:_id,user}} handleFailed={onFailed}/>}
+                    {/*<td>{billMonth}</td>*/}
+                    <div style={{width:'10%',marginLeft:'auto'}}>
+                    {status=='PENDING'?<div style={{position:'relative'}}>
+                        <ApproveButton onClick={e=>onStatusChange(_id,'SUCCESS','')} disabled={loading||!hasAccess}>OK</ApproveButton><RejectButton onClick={e=>{e.stopPropagation();setFailedId(_id)}} disabled={loading||!hasAccess}>Reject</RejectButton>
+                        {failedId==_id&&<Reject belong={{id:_id,user}} handleFailed={onStatusChange}/>}
+                    <div>: <div>{modifiedBy.username}</div>
+                    </div>
                             
                             
                             
@@ -195,6 +195,6 @@ export default  () =>{
                 </StripedList>)}{/*</tbody>*/}</ScrollViewH>
                 </ScrollViewV>
             <GapV x='2'/>{data?.pagination?.totalPage>1&& <PaginationBar><Pages totalPage={data?.pagination?.totalPage} currentPage={data?.pagination?.currentPage} changePage={e=>pageNav(e)}/></PaginationBar>}
-            {loading&&<Loader><Spinner/></Loader>}  
+            {/*loading&&<Loader><Spinner/></Loader>*/}  
         </div>
 }
