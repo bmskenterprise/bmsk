@@ -1,21 +1,23 @@
-import {useState,useEffect } from 'react';
+ import {useState,useEffect} from 'react';
 import {useNavigate,Link} from 'react-router-dom';
-//import {Container,Row,Col,} from 'react-bootstrap';
-import {format} from 'date-fns';
 import {FaBrave} from 'react-icons/fa6'
 import {IoLogoAndroid} from 'react-icons/io'
 import {FaApple,FaChrome,FaEdge,FaFirefoxBrowser,FaLinux,FaLock,FaOpera,FaSafari,FaWindows,FaEye,FaEyeSlash} from 'react-icons/fa'
 import {MdEdit,MdAdminPanelSettings,MdPassword} from 'react-icons/md';
-//import {useSocket} from "../../contexts/SocketContext";
-import {useTheme} from '../../contexts/ThemeContext';
+import {useMediaQuery} from 'react-responsive'
+import {toast} from 'react-toastify';
 import {useAdminAuth} from '../../contexts/AdminAuthContext';
+import {useTheme} from '../../contexts/ThemeContext';
 import {ScrollViewV,ScrollViewH,FlexH,Col,GapV,GapH,StripedList,ThemeButton,IconButton,InputField,ErrorText,Loader,Spinner} from '../../components/styles/Admin.style';
+import {editResourceWithAdminAuth,} from '../../utils/resource';
 import {adminAccess} from '../../../Preferences';
-import dminPIN from '../../components/AdminPIN';
+import useFetch from '../../hooks/useFetch';
+import AdminPIN from '../../components/AdminPIN';
 import SwitchItem from '../../components/Switch';
 
 export default  () =>{
     //const init = {id:null,username:'admin'/*,accesses:[]*/};
+     const isMobile = useMediaQuery({maxWidth:768});
     const navigate = useNavigate();
     const systemIcon = {
       android: <IoLogoAndroid/>,
@@ -29,19 +31,19 @@ export default  () =>{
       safari: <FaSafari/>,
       windows: <FaWindows/>,
     }
-    const {thememode,modeData:{textPrimary}} = useTheme()
+    const {admin,} = useAdminAuth();
+    const {thememode,themeData:{themeBackground},modeData:{textPrimary}} = useTheme()
     const [editedAccesses,setEditedAccesses] = useState([]);
     const [openForm, setOpenForm] = useState(false);
     const [addInit, setAddInit] = useState(false);
-    //const [editedData, setEditedData] = useState(null);
     const [editAccess, setEditAccess] = useState(false);
     const [adminData, setAdminData] = useState({});
     const [authError, setAuthError] = useState(null);
-    const [show, setShow] = useState(false);
     const [deviceRequest, setDeviceRequest] = useState({socketId:'',device:''})
-    const {admin,admins,toggleSubAdminStatus,fetchAdmins,addSubAdmin,editSubAdmin,editSubAdminAccess,sendRecoveryEmail,errors,loading} = useAdminAuth()     
-
-    useEffect(()=> {fetchAdmins();},[])
+    const hasAccess=admin?.accesses.includes('modify-admin')
+    const msg = 'You don\'t have modify permission'
+    const {data,fetchLoader} = useFetch([url.urlAdmin])     
+    //useEffect(()=> {fetchAdmins();},[])
     /*useEffect(e =>{
         const handlePopState = e =>{
             window.history.pushState(null, '', window.location.href);
@@ -51,7 +53,6 @@ export default  () =>{
             }
         }
         window.addEventListener('popstate',handlePopState)
-        return () => window.removeEventListener('popstate',handlePopState)
     }, [editAccess,editedData])*/
     /*useEffect(()=>{socket.on('device-request',(data)=>{setDeviceRequest(data)});return},[socket])*/
     
@@ -127,7 +128,6 @@ export default  () =>{
             toast.success('edited successfully')
             setAddInit(false);
         }catch(err) {toast.error(err.message);}
-        finally {setLoading(false);}
     }*/
     /*const handleChange = (e) =>{
         if(e.target.checked) setEditedAccesses(prev=>[...prev,e.target.value])
@@ -142,11 +142,12 @@ export default  () =>{
         //cancelForm()
     //}
 
-    //const formInit = (admin,accesses) =>{
-        //setOpenForm(true);
-        //setEditedData(admin/*{id,username,accesses,accesses}*/)
-        //setEditedAccesses(accesses)
-    //}
+    const toggleSubAdminStatus = (id,status) =>{
+        if(!hasAccess) {toast.info(msg);return}
+        setLoading(true);
+        AdminPIN([thememode,themeBackground],{cb:editResourceWithAdminAuth,data:{url:`${url.urlAdminStatus}/${id}`,formData:{status}}},'CONFIRM')
+        setLoading(false)
+    }
     //const cancelForm = e =>{setEditAccess(false);setOpenForm(false);setEditedData(null)}
 
                            
@@ -154,19 +155,19 @@ export default  () =>{
                            
                            
                            
-    return <div style={{width:'100%',height:'100%',position:'relative'}}>
+    return !hasAccess?<Center><p>{msg}</p></Center>:<div style={{width:'100%',height:'100%',position:'relative'}}>
         <h4>Admins</h4><GapV x='5'/>
               <><FlexH x='flex-end'><ThemeButton onClick={e=>{navigate('add',{state:{admin:{id:null,username:'admin'},accesses:adminAccess}})}}>Add Admin</ThemeButton></FlexH> <GapV x='3'/>
                 <ScrollViewV style={{width:'100%',height:'80%'}}><ScrollViewH style={{width:'100%'}}>
-                    {admins.map(({_id,username,email,phone,nid,device,loginStatus,status,accesses} ) => <StripedList key={_id} style={{width:'70rem'}}>
+                    {data?.map(({_id,username,email,phone,nid,device,loginStatus,status,accesses} ) => <StripedList key={_id} style={{width:isMobile?'40rem':'100%'}}>
                         <div style={{width:'25%',fontSize:'1.2rem'}}>{username}&nbsp;{loginStatus&&<svg height='8' width='8' xmlns='http://www.w3.org/2000/svg'><circle r='4' cx='4' cy='4' fill='lightgreen'/></svg>}</div>
                         <div style={{color:textPrimary,width:'50%'/*,fontSize:'2rem'*/}}>{systemIcon[device[0]?.toLowerCase()]} {systemIcon[device[1]?.toLowerCase()]}</div>
                         {/*<div style={{width:'20%'}}>{format(loginAt,'dd/MM/yyyy hh:mm aa')}</div>*/}
-                        <FlexH x='flex-end' style={{width:'25%'}}>
-                            <SwitchItem check={status} handleChange={e=>toggleSubAdminStatus(_id,e.target.checked)}/><GapH x='1'/>
+                        <FlexH x='flex-end' style={{width:'15rem',marginLeft:'auto'}}>
+                            <SwitchItem check={status} handleChange={e=>toggleSubAdminStatus(_id,e.target.checked)} hold={loading||!hasAccess}/><GapH x='1'/>
                             <IconButton onClick={e=>{navigate('edit',{state:{admin:{id:_id,username},adminData:{phone,email,nid},accesses:[]}})}}><MdEdit/></IconButton><GapH x='1'/>
-                            <IconButton onClick={e=>{navigate('edit',{state:{admin:{id:_id,username},adminData:null,accesses}})}} ><MdAdminPanelSettings/></IconButton><IconButton onClick={e=>navigate('reset-credential',{state:{id:_id,username,credentialType:'password'}})}><MdPassword/></IconButton><GapH x='1'/>
-                            <IconButton onClick={e=>navigate('reset-credential',{state:{id:_id,username,credentialType:'pin'}})}><FaLock/></IconButton> 
+                            <IconButton onClick={e=>{navigate('edit',{state:{admin:{id:_id,username},adminData:null,accesses}})}} disabled={loading||!hasAccess}><MdAdminPanelSettings/></IconButton><IconButton onClick={e=>navigate('reset-credential',{state:{id:_id,username,credentialType:'password'}})} disabled={loading||!hasAccess}><MdPassword/></IconButton><GapH x='1'/>
+                            <IconButton onClick={e=>navigate('reset-credential',{state:{id:_id,username,credentialType:'pin'}})} disabled={!hasAccess}><FaLock/></IconButton>
                         </FlexH>
                     </StripedList>)}
                 </ScrollViewH></ScrollViewV></>
@@ -185,6 +186,6 @@ export default  () =>{
                 <FlexH><Button onClick={e=>setEditInit(init)}>CANCEL</Button><Button type='submit'>SAVE</Button></FlexH>
                 </Form>
             */}
-        {loading && <Loader><Spinner/></Loader>}  
+        {/*loading && <Loader><Spinner/></Loader>*/}  
     </div>
 }
