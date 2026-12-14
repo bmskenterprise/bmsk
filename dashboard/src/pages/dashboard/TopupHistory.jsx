@@ -3,7 +3,7 @@ import {useNavigate,useSearchParams} from 'react-router-dom';
 import {toast} from 'react-toastify';
 import {useMediaQuery} from 'react-responsive';
 import {formatDistanceToNow} from 'date-fns';
-import Skeleton from 'react-loading-skeleton';
+//import Skeleton from 'react-loading-skeleton';
 import {useTheme} from '../../contexts/ThemeContext'
 import {useSocket} from '../../contexts/SocketContext'
 import {useNotification} from '../../contexts/NotificationContext';
@@ -26,7 +26,7 @@ export default  () =>{
     const {telecoms,icons} = useTelecom();
     const {socket} = useSocket()
     const [searchParams,setSearchParams] = useSearchParams()
-    const [status,user,telecom,recipient,fromDate,toDate,limit,page] = [searchParams.get('status')||'pending',searchParams.get('user')||'',searchParams.get('telecom')||'',searchParams.get('recipient')||'',searchParams.get('from')||'',searchParams.get('to')||'',searchParams.get('limit')||'20',searchParams.get('page')||'1']  ;
+    const [status,user,telecom,recipient,fromDate,toDate,limit,page] = [searchParams.get('status')||'',searchParams.get('user')||'',searchParams.get('telecom')||'',searchParams.get('recipient')||'',searchParams.get('from-date')||'',searchParams.get('to-date')||'',searchParams.get('limit')||'',searchParams.get('page')||'']  ;
     const [hovered,setHovered] = useState(false);
     const [loading,setLoading] = useState(false);
     const [topupHistory, setTopupHistory] = useState({topups:[],pagination:{totalPage:1,currentPage:1,limit:20}});
@@ -35,13 +35,14 @@ export default  () =>{
     let [filterTerm,setFilterTerm]=useState({status,recipient,telecom,fromDate,toDate,user,limit,page});
     const hasAccess = accesses?.includes('modify-topup-history');
     const msg = 'You don\'t have modify permission';
-    const topupURL = `${url.urlTopupHistory}?status=${status.toUpperCase()}&user=${user}&recipient=${recipient}&telecom=${telecom}&from=${fromDate}&to=${toDate}&limit=${limit}&page=${page}`
+    const topupURL = `${url.urlTopupHistory}?status=${status}&user=${user}&recipient=${recipient}&telecom=${telecom}&from=${fromDate}&to=${toDate}&limit=${limit}&page=${page}`
       const {data,fetchLoader} = useFetch([topupURL,changed]);
     //let today = (new Date()).toISOString().split('T')[0];
     useEffect(()=>{
         reducePendingCounts('topup') ;
         setSearchParams(prev=> {
-            !status&&prev.set('status','pending')
+            !(['pending','success','failed'].includes(status))&&prev.set('status','pending')
+            !Number(limit) &&prev.set('limit','20')
             !Number(page) &&prev.set('page','1');
             return prev
         },{replace:true})
@@ -55,7 +56,7 @@ export default  () =>{
     },[status,user,recipient,telecom,fromDate,toDate,limit,page])
     
     const filterParams = e=> setFilterTerm(prev=>({...prev,[e.target.name]:e.target.value})) //Date()).toISOString().split('T')[0]);
-    const onSuccess = (id,status,feedback) => {
+    const onStatusChange = (id,status,feedback) => {
         if(!hasAccess) {toast.info(msg);return}
         setFailedID(null);
         setLoading(true)
@@ -63,7 +64,6 @@ export default  () =>{
         setLoading(false)
     }
     /*const changeStatus = async ({id,status,feedback},pin)=>{
-        //if(!hasAccess) {toast.info('You don\'t have modify permission');return}
             let res = await fetch(`${url.urlTopup}/${id}`,{
                 method:'PATCH',
                 credentials:'include',headers:{'Content-Type':'application/json','x-admin-pin':pin},
@@ -90,7 +90,7 @@ export default  () =>{
             }catch(e) {toast.error(e.message);}// (err) {  }
     }*/
     const filter = (e)=> {e.preventDefault()
-        setSearchParams(prev=>{prev.set('recipient',e.target.recipient.value.trim());prev.set('telecom',e.target.telecom.value.trim());prev.set('user',e.target.user.value.trim());prev.set('from',e.target.fromDate.value);prev.set('to',e.target.toDate.value);prev.set('limit',e.target.limit.value.trim());return prev},{replace:true});
+        setSearchParams(prev=>{prev.set('recipient',e.target.recipient.value.trim());prev.set('telecom',e.target.telecom.value.trim());prev.set('user',e.target.user.value.trim());prev.set('from-date',e.target.fromDate.value);prev.set('to-date',e.target.toDate.value);prev.set('limit',e.target.limit.value.trim());return prev},{replace:true});
         /*let filtered=cache[statusRef.current.value].filter(d=>{
             for(let j in filterObj){
                 if(!d[j].includes(filterObj[j]))return false;}
@@ -104,9 +104,9 @@ export default  () =>{
                             
                           
                         
-    return !accesses?.includes('topup-history')?<Center><p>Don't have topup history permission</p></Center>:(fetchLoader?<Skeleton count={20}/>:<div style={{background:backPrimary,height:'calc(100vh - 4rem)'}} onClick={e=>setFailedID(null)}>
+    return !accesses?.includes('topup-history')?<Center><p>Don't have topup history permission</p></Center>: <div style={{background:backPrimary,height:'calc(100vh - 4rem)'}} onClick={e=>setFailedID(null)}>
                 <h4>Topup History</h4><GapV x='4'/>
-                         <FlexH x='space-between'><Select style={{width:'10rem'}} value={status} onChange={handleStatusChange}>
+                         <FlexH x='space-between'><Select style={{width:'9rem'}} value={status} onChange={handleStatusChange}>
                             <option value='pending'>Pending</option>
                             <option value='success'>Success</option>
                             <option value='failed'>Failed</option>
@@ -144,7 +144,7 @@ export default  () =>{
                 </ScrollViewH></ScrollViewV>
                 <GapV x='2'/>{data?.pagination?.totalPage>1&& <PaginationBar><Pages totalPage={data?.pagination?.totalPage} currentPage={data?.pagination?.currentPage} changePage={e=>pageNav(e)}/></PaginationBar>}
             {/*loading && <Loader><Spinner  /></Loader>*/}
-        </div>)
+        </div>
         {/*:<div style={{background:backPrimary, color:textPrimary}}><Row>
                 <Col xs={6} md={3}>
                     <span>recipient</span><br /><br />
