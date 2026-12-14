@@ -32,7 +32,7 @@ export default  () =>{
     const [loading,setLoading] = useState(false)
     const [hovered,setHovered] = useState(false)
     const [failedId,setFailedId] = useState(null)
-    const [status,user,search,gateway,fromDate,toDate,limit,page] = [searchParams.get('status'),searchParams.get('user')||'',searchParams.get('search')||'',searchParams.get('gateway')||'',searchParams.get('from-date')||'',searchParams.get('to-date')||'',searchParams.get('limit')||'',searchParams.get('page')||''];
+    const [status,user,search,gateway,fromDate,toDate,limit,page] = [searchParams.get('status')||'',searchParams.get('user')||'',searchParams.get('search')||'',searchParams.get('gateway')||'',searchParams.get('from-date')||'',searchParams.get('to-date')||'',searchParams.get('limit')||'',searchParams.get('page')||''];
 
     let [filterTerm,setFilterTerm]=useState({status,user,search,gateway,fromDate,toDate,limit,page});
     let errorlist = {width:'100%',marginBottom:'1.5rem'} //Date()).toISOString().split('T')[0]
