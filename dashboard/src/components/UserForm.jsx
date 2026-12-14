@@ -1,43 +1,43 @@
 import {useEffect,useState} from 'react'
-//import {Container,Row,Col,} from 'react-bootstrap';
 import {serviceTypes} from '../../Preferences.json';
 import {FaEye,FaEyeSlash} from 'react-icons/fa';
+import {toast} from 'react-toastify';
 import {useAdminAuth} from '../contexts/AdminAuthContext';
 import {useTheme} from '../contexts/ThemeContext';
-import {useUser} from '../contexts/UserContext';
-import {ScrollViewV,FlexH,Col,GapV,GapH,ThemeButton,Select,InputField,ErrorText,Loader,Spinner } from '../components/styles/Admin.style'
+ import {ScrollViewV,Col,FlexH,GapH,GapV,ThemeButton,Select,InputField,ErrorText} from '../components/styles/Admin.style'
+import {addResourceWithAdminAuth,editResourceWithAdminAuth,} from '../utils/resource';
 import url from '../config/url';
 import AdminPIN from './AdminPIN';
 import SwitchItem from '../components/Switch'
     
 export default ({user,handleCancel}) =>{
-    const {thememode,themeData:{themeBackground}, modeData} = useTheme()
-    const {backPrimary,textPrimary} = modeData  //  
+     const {thememode,themeData:{themeBackground},modeData:{backPrimary,textPrimary}} = useTheme()
     const {admin,appData,sendRecoveryEmail} = useAdminAuth()
-    //const [loading,setLoading] = useState(false)
-    const {addUser,editUserAccess,authError,errors,loading} = useUser()
+    const [loading,setLoading] = useState(false)
     const [show,setShow] = useState(false)
     //let [services,accesses] = [[],['deposit','topup','drive','regular','bill','bank']]
-    //const [serviceTypes,setServiceTypes]=useState([])
+    const [errors,setErrors]=useState({})
     const [accesses,setAccesses] = useState([])
+    const msg = 'You don\'t have modify permission'
+    const hasAccess = admin?.accesses.includes('modify-user')
     /*useEffect(()=>{fetchGrantedServices()},[])
-    const fetchGrantedServices = async () =>{
-        setLoading(true)
         try{
             let res = await fetch(url.urlServices,{credentials:'include'});
             let data = await res.json();
             if(!res.ok) throw new Error(data.error)
             setServiceTypes(data);setAccesses(data)
-        }catch(e) {toast.error(e.message)}
-        finally{setLoading(false)}
     }*/
+    const onBad = er => setErrors(er)
     
     let /*accesses*/handleSubmit = e=>{
         e.preventDefault();
+        if(!hasAccess) {toast.info(msg);return}
         //Array.from(document.getElementsByName('service')).forEach((el)=>{if(el.checked){services.push(el.value)}})
         //Array.from(document.getElementsByName('access')).forEach((el)=>{if(el.checked)accesses.push(el.value)})  
         let formData ={level:e.target.level?.value,username:e.target.username?.value.trim(),phone:e.target.phone?.value.trim(),email:e.target.email?.value.trim(),nid:e.target.nid?.value.trim(),password:e.target.password?.value.trim(),pin:e.target.pin?.value.trim(),fullname:e.target.fullname?.value.trim()}
-        user.id ? AdminPIN([thememode,themeBackground],{cb:editUserAccess,data:{id:user.id,accesses}},'EDIT') : AdminPIN([thememode,themeBackground],{cb:addUser,data:{formData,accesses}},'ADD')
+        setLoading(true)
+        user.id ? AdminPIN([thememode,themeBackground],{cb:editResourceWithAdminAuth,data:{url:`${url.urlManageUserAccess}/${user.id}`,formData:accesses,onSuccess:handleCancel,onBad}},'EDIT') : AdminPIN([thememode,themeBackground],{cb:addResourceWithAdminAuth,data:{url:url.urlManageUser,formData:{...formData,accesses},onSuccess:handleCancel,onBad}},'ADD')
+        setLoading(false)
     };
     
         const handleChange = (e/*checked,value*/)=> {
@@ -47,6 +47,7 @@ export default ({user,handleCancel}) =>{
                 services.splice(index,1)
             }*/
         }
+
     
                            
                            
@@ -116,7 +117,7 @@ export default ({user,handleCancel}) =>{
             </Col>}{/*<Col xs={12} md={6}><UserAccess services={services} handleChange={handleChange}/></Col>*/}
         <Col /*xs={12} md={{span:6, offset:2}} lg={{span:4, offset:2}} xl={{span:3, offset:3}}*/><div>
                         {/*<h4>Reseller permission</h4>*/}
-                        {serviceTypes.map((service,i)=> <FlexH x='flex-start' style={{marginBottom:'2rem'}} key={i}>
+                        {serviceTypes.map((service,i)=> <FlexH x='flex-start' style={{marginBottom:'1.8rem'}} key={i}>
                             <SwitchItem v={service} check={accesses.includes(service)} identity={service} label={service} handleChange={handleChange} /> 
                         </FlexH>)}
                     </div>
