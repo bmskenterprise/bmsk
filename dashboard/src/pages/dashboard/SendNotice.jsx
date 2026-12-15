@@ -1,30 +1,34 @@
-import {useState} from 'react'
-import {useLocation,useNavigate} from 'react-router-dom'
+import {useEffect,useState} from 'react'
+import {useLocation,useNavigate,useParams} from 'react-router-dom'
 import {useMediaQuery} from 'react-responsive'
 import {toast} from 'react-toastify'
 import {useTheme} from '../../contexts/ThemeContext'
-import {useMessage} from '../../contexts/MessageContext';
 import {useAdminAuth} from '../../contexts/AdminAuthContext'
+import {getResource,editResourceWithAdminAuth,addResourceWithAdminAuth} from '../../utils/resource';
 import {FlexH,GapH,GapV,InputField,ErrorText,TA,DatePicker,ThemeButton,Loader,Spinner} from '../../components/styles/Admin.style';
 import {getCurrentLocalDateTime} from '../../utils/date'
+import url from '../../config/url'
 import SwitchItem from '../../components/Switch';
 import AdminPIN from '../../components/AdminPIN'
 
 export default  () =>{
-        let location = useLocation()
-        let navigate= useNavigate()
+     const {id} = useParams();let navigate = useNavigate()
         let isMobile = useMediaQuery({maxWidth:768})
-        let init = location?.state
+        let init = useLocation()?.state
         const {appData,admin:{accesses}} = useAdminAuth();
         const {thememode,themeData:{themeBackground,themeText}} = useTheme()
-        const {addNotice,editNotice,loading,errors} = useMessage();
-        //const =themeData
-        /*const [outgoings, setOutgoings] = useState([]{receipant:'notification',subject:'',message:''});const [noticeInit,setNoticeInit] = useState(init);*/
+        //const [outgoings, setOutgoings] = useState([]{receipant:'notification',subject:'',message:''});
+        const [loading,setLoading] = useState(false);
         const [noticeInit,setNoticeInit] = useState(init);
         const hasAccess = accesses?.includes('modify-notice')
         const msg = 'You don\'t have modify permission';
-            /*durationRef.current.value = (new Date((new Date()).setDate((new Date()).getDate()+2)).toISOString()).slice(0,17)+'00'
-        },[])*/
+    useEffect(()=>{
+        if(!init && id){
+              let notice = getResource(`${url.urlNotice}/${id}`)
+           setNoticeInit(notice);
+         }
+    },[])
+   const onSuccess = e => navigate(-1)
         const getTextValue = e=> setNoticeInit(prev=>({...prev,notice:{...prev.notice,[e.target.name]:e.target.value}}));
         const getBooleanValue = e=> setNoticeInit(prev=>({...prev,repeat:e.target.checked}));
         const mark = (selected,value,check) =>{
@@ -39,10 +43,11 @@ export default  () =>{
             if(!hasAccess) {toast.info(msg);return}
             init.recipient.sort();init.medium.sort()//sendNotice({recipient,medium,notice:{title:e.target.title.value.trim(),description:e.target.description.value.trim()},duration:e.target.duration.value,repeat:e.target.repeat.checked})
             if(JSON.stringify(init)===JSON.stringify(noticeInit)) {toast.info('No Changes Made');return}
-            if(init.id) AdminPIN([thememode,themeBackground],{cb:editNotice,data:{id:init.id,noticeData:noticeInit}},'SEND')
-            else AdminPIN([thememode,themeBackground],{cb:addNotice,data:noticeInit},'SEND') //= notices.find(n=> n._id==msgId)
+        setLoading(true)
+            if(init.id) AdminPIN([thememode,themeBackground],{cb:editResourceWithAdminAuth,data:{url:`${url.urlNotice}/${init.id}`,formData:noticeInit,onSuccess}},'SEND')
+            else AdminPIN([thememode,themeBackground],{cb:addResourceWithAdminAuth,data:{url:url.urlNotice,formData:noticeInit,onSuccess},'SEND') //= notices.find(n=> n._id==msgId)
+              setLoading(false)
         };
-
         return !hasAccess?<Center><p>{msg}</p></Center>:<div>
             <h4>Send Notice</h4><GapV x='5'/>
             <form onSubmit={handleForm}><FlexH x='space-between' y='flex-start' style={{minHeight:'12rem'}}>
@@ -73,7 +78,7 @@ export default  () =>{
                 </div>
             {/*<ScrollViewV><div>{notices?.map(({_id,title,description,active},i)=> active&&<FlexH x='flex-start' key={i} style={getStyle(_id)} onClick={e=>setMsgId(_id)}><b>{title}</b>&nbsp;<p>{description}</p></FlexH>)}</div></ScrollViewV> */}
                  <GapV x='3'/><FlexH x='flex-end'><button type='button' onClick={e=>navigate(-1)}>CANCEL</button><GapH x='2'/><ThemeButton  type='submit' disabled={!hasAccess}>{loading?<Spinner />:'SEND'}</ThemeButton></FlexH>
-                </form>{/*notificationInit && <Form validated={validated} onSubmit={handleSubmit}>
+                </form></div>{/*notificationInit && <Form validated={validated} onSubmit={handleSubmit}>
                     {<Form.Group>
                         <Form.Label>Reseller</Form.Label>
                         <Form.Select onChange={e=>setNotification({...notification,receipant:e.target.value})}>
@@ -94,6 +99,4 @@ export default  () =>{
                             {fields.map(f=> <th>{f}</th>)}
                         </tr>}
                     </table></div>*/}
-            {loading && <Loader><Spinner/></Loader>}
-        </div>
 }
