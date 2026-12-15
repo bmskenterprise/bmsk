@@ -1,75 +1,79 @@
 import {useEffect,useState} from 'react';
 import {toast} from 'react-toastify';
+import {useAdminAuth} from '../../contexts/AdminAuthContext'
 import {useTheme} from '../../contexts/ThemeContext';
-import {ScrollViewH,FlexH,GapV,NumberField,ThemeButton,Table,TR,TH,TD,Spinner} from '../../components/styles/Admin.style';
+import {Center,ScrollViewH,FlexH,GapV,NumberField,ThemeButton,Table,TR,TH,TD,Spinner} from '../../components/styles/Admin.style';
+import {editResourceWithAdminAuth} from '../../utils/resource'
+import useFetch from '../../hooks/useFetch'
 import url from '../../config/url';
 import SwitchItem from '../../components/Switch'
 import AdminPIN from '../../components/AdminPIN';
 const fields = ['Level','Bkash(topup)','DBBL(topup)','Nagad(topup)','Upay(topup)','Bank(topup)','Bkash(drive)','DBBL(drive)','Nagad(drive)','Upay(drive)','Bank(drive)','Bkash(mbank)','DBBL(mbank)','Nagad(mbank)','Upay(mbank)','Bank(mbank)','Topup(min/max)','Drive(min/max)','MBank(min/max)','Reg. Fee','Self Reg','OTP']
 
-export default  () =>{
+export default () =>{
     const {thememode,themeData:{themeBackground},modeData:{textPrimary}} = useTheme();
+     const [admin} = useAdminAuth()
+     const accesses = admin?.accesses
+    const msg = 'You don\'t have permission'
     const [formData,setFormData] = useState([]);
     const [depositSettings,setDepositSettings] = useState([]);
     const [loading,setLoading] = useState(false);
-    const [depositMethod,setDepositMethod] = useState('') 
+    const [depositMethod,setDepositMethod] = useState('')
+    useFetch([url.urlDepositMethod],data=>setDepositMethod(data.depositMethod))
+    const {data,fetchLoader} = useFetch([url.urlDepositRate],data=>setFormData(data))
     
-    useEffect(()=>{
-        fetchDepositMethod()
-        fetchDepositSettings();
-    },[])
+        
     
-    const fetchDepositMethod = async () =>{
-        try{
-            let res = await fetch(url.urlDepositMethod,{credentials:'include'});
-            let data = await res.json()
-            if(!res.ok) throw new Error(data.error)
-            setDepositMethod(data.depositMethod)
-        }catch(e) {toast.error(e.message)}
-    }
+         
+                
+                
+               
+            
+         
     
-    const fetchDepositSettings = async ()=>{
-        try {
-            const res = await fetch(url.urlDepositRate,{credentials:'include'});
-            const data = await res.json();
-            if(!res.ok) throw new Error(data.error ||'');
-            setFormData (data);
-            setDepositSettings(data);
-        }catch(e) {toast.error(e.message)}
-    }
+    
+        
+         
+                
+                
+                
+             
+            
+         
+    
     
     const onSave = (e) => {
         e.preventDefault()
-        AdminPIN([thememode,themeBackground],{cb:save,data:formData},'SAVE');
-    }
-    
-    const save = async (formData,pin) =>{
-        if(JSON.stringify(depositSettings)===JSON.stringify(formData)) {return toast.info('no change');}
+        if(!accesses?.includes('modify-deposit')) {toast.info(msg);return}
+        if(JSON.stringify(data)===JSON.stringify(formData)) {return toast.info('no change');}
         setLoading(true);
-        try {
-            const res = await fetch(url.urlDepositRate, {
-                method: 'PATCH',
-                credentials: 'include',
-                headers: {'Content-Type':'application/json', 'x-admin-pin':pin},
-                body: JSON.stringify(formData)
-            })
-            let data = await res.json();
-            if(!res.ok) throw new Error(data.error ||'failed to save');
-            toast.success(data.message||'saved');
-        }catch(e) {toast.error(e.message)}
-        finally{setLoading(false)}
+        AdminPIN([thememode,themeBackground],{cb:editResourceWithAdminAuth,data:{url:url.urlDepositRate,formData}},'SAVE');
+        setLoading(false)
     }
     
-    const changeDepositMethod = async e =>{
-        try{
-            let res = await fetch(`${url.urlDepositMethod}/${e.target.value}`,{method:'PATCH',credentials:'include'});
-            let data = await res.json()
-            if(!res.ok) throw new Error('failed to change')
-            setDepositMethod(data.depositMethod);toast.success(data.message)
-        }catch(e){toast.error(e.message)}
-    }
+                 
+                 
+                 
+                  
+                 
+            
+                
+                  
+            
+         
     
-    return <div style={{width:'100%',height:'100%'}}>{/*<div style={{width:'100rem'}}>*/}
+    
+    const changeDepositMethod = e => AdminPIN([thememode,themeBackground],{cb:editResourceWithAdminAuth,data:{url:`${url.urlDepositMethod}/${e.target.value}`,formData;{},onSuccess:data=>setDepositMethod(data.depositMethod)}})
+        
+                
+                
+                 
+            
+        
+    
+    
+
+    return !accesses?.includes('deposit') ?<Center><p>{msg}</p></Center>:<div style={{width:'100%',height:'100%'}}>
         <form>
             <FlexH x='space-between' style={{width:'100%',maxWidth:'32rem'}}>
                 <div><SwitchItem check={depositMethod=='manual'} label='manual' v='manual' identity='manual' handleChange={changeDepositMethod}/></div>
@@ -133,7 +137,7 @@ export default  () =>{
                 </TR>)}
             </tbody></Table>
             </ScrollViewH>
-            <GapV x='2'/><FlexH x='flex-end' y='center' /*style={{position:'sticky',bottom:'2rem',right:'2rem'}}*/><ThemeButton type='submit' disabled={loading}>{loading?<Spinner />:'SAVE'}</ThemeButton></FlexH>
+            <GapV x='2'/><FlexH x='flex-end' y='center' /*style={{position:'sticky',bottom:'2rem',right:'2rem'}}*/><ThemeButton type='submit' disabled={loading}>{loading?<Spinner size='1'/>:'SAVE'}</ThemeButton></FlexH>
         </form><GapV x='6'/>
         {/*</div>*/}</div>
 }
