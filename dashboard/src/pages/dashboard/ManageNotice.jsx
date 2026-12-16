@@ -5,21 +5,21 @@ import {FaPen,FaTrash} from 'react-icons/fa';
 import {useMediaQuery} from 'react-responsive';
 import {useTheme} from '../../contexts/ThemeContext';
 import {useAdminAuth} from '../../contexts/AdminAuthContext'
-import {useMessage} from '../../contexts/MessageContext'
+import {editResourceWithAdminAuth,} from '../../utils/resource'
 import {ScrollViewH,ScrollViewV,FlexH,GapV,StripedList,ThemeButton,IconButton,Loader,Spinner} from '../../components/styles/Admin.style'
 import {getAheadLocalDateTime,renderLocalTimeFromUTC,getLocalDateTimeFromUTC} from '../../utils/date'
 import SwitchItem from '../../components/Switch'
-import deleteConfirm from '../../components/Confirmation'
-import useArrayFetch from '../../hooks/useArrayFetch'
+import AdminPIN from '../../components/AdminPIN'
+import useFetch from '../../hooks/useFetch'
 import url from '../../config/url'
 
 export default  ({}) =>{
     const {admin:{accesses}} = useAdminAuth()
     const navigate = useNavigate()
     const formInit = {id:null,recipient:[],medium:[],noticeDuration:getAheadLocalDateTime(2),repeat:false,notice:{title:'',description:''}};
-    const {thememode,modeData:{backSecondary,textPrimary}} = useTheme();
+    const {thememode,themeData:{themeBackground}} = useTheme();
     const isMobile = useMediaQuery({maxWidth:768})
-    const {notices,addNotice,editNotice,toggleNoticeStatus,deleteNotice,loading} = useMessage();
+    const [changed,setChanged] = useState(0);
     const [errors,setErrors] = useState({})
     const [selected,setSelected] = useState([]);
     const [hovered,setHovered] = useState(false);
@@ -30,7 +30,7 @@ export default  ({}) =>{
     let hasAccess = accesses?.includes('modify-notice')
     const msg = 'You don\'t have modify permission'
     const ahead = new Date((new Date()).setDate((new Date()).getDate()+2)).toISOString().slice(0,16)  
-    const {data} = useArrayFetch(url.urlNotice)
+    const {data} = useFetch([url.urlNotice,changed])
     
     useEffect(()=> {
         if(data?.length>0) setModifiedNotices(data)
@@ -50,19 +50,20 @@ export default  ({}) =>{
         if(!hasAccess) {toast.info(msg);return}
         navigate('/dashboard/notice/add',{state:formInit})
     }
-    const editInit = (id,notice,recipients,receiveMedium,duration,repeat) =>{console.log(hasAccess)
+    const editInit = (id,notice,recipients,receiveMedium,duration,repeat) =>{
         if(!hasAccess) {toast.info(msg);return}
-        navigate('/dashboard/notice/edit',{state:{id,notice,recipient:recipients,medium:receiveMedium,noticeDuration:renderLocalTimeFromUTC(duration),repeat}})
+        navigate(`/dashboard/notice/edit/${id}`,{state:{id,notice,recipient:recipients,medium:receiveMedium,noticeDuration:renderLocalTimeFromUTC(duration),repeat}})
     }
     const toggleNotice =async (id,status)=>{
         if(!hasAccess) {toast.info(msg);return}
         setModifiedNotices(prev=> prev.map(n=>n._id==id?{...n,active:status}:n));
-            /*let data=await */toggleNoticeStatus(id,status);//setModifiedNotices(data)
+            /*let data=await */AdminPIN([thememode,themeBackground],{cb:editResourceWithAdminAuth,data:{url:`${url.urlToggleNotice}/${id}`,formData:{status}}},'CONFIRM');//setModifiedNotices(data)
         } // 
     const deleteInit = id =>{
         if(!hasAccess) {toast.info(msg);return}
-        deleteConfirm(thememode,deleteNotice,[id])
+        AdminPIN([thememode,themeBackground],{cb:deleteResourceWithAdminAuth,data:{url:`${url.urlNotice}/${id}`,onSuccess:e=>setChanged(new Date().getTime())}},'DELETE')
     }
+
     return <div >  
           {/*<Accordion.Item eventKey='0'>*/}
             <h4>Manage Notice</h4><GapV x='4'/>
@@ -87,7 +88,7 @@ export default  ({}) =>{
                         {/*<table><thead><tr>{fields.map((f,i)=> <th key={i}>{f}</th>)}</tr></thead><tbody>*/}
                               
                         <ScrollViewV><ScrollViewH style={{width:'100%'}}>
-                        {modifiedNotices?.map(({_id,updatedAt,notice,recipients,receiveMedium,duration,repeat,active})=> <StripedList style={{width:'87rem'}}  key={_id} /*onMouseDown={e=>onClickOrHold(String(_id))} onMouseUp={clear} onMouseLeave={clear} onTouchStart={e=>start(_id)} onTouchEnd={clear} onTouchCancel={clear} onClick={e=>{selected[0] &&check(_id)}}*/>
+                        {modifiedNotices?.map(({_id,updatedAt,notice,recipients,receiveMedium,duration,repeat,active})=> <StripedList style={{width:isMobile?'64rem':'100%'}}  key={_id} /*onMouseDown={e=>onClickOrHold(String(_id))} onMouseUp={clear} onMouseLeave={clear} onTouchStart={e=>start(_id)} onTouchEnd={clear} onTouchCancel={clear} onClick={e=>{selected[0] &&check(_id)}}*/>
                             {/*<td style={{width:'5%'}}>{i+1}</td>*/}
                             {/*<td>{(n.createdAt).slice(0,10).split('-').reverse().join('-')}</td>*/}
                             <div style={{width:'15%'}} onMouseOver={e=>setHovered(true)} onMouseOut={e=>setHovered(false)}>{hovered?formatDistanceToNow(updatedAt,{addSuffix:true}):getLocalDateTimeFromUTC(updatedAt)}</div>
