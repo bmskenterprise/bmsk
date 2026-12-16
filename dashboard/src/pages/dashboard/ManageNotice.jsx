@@ -5,7 +5,7 @@ import {FaPen,FaTrash} from 'react-icons/fa';
 import {useMediaQuery} from 'react-responsive';
 import {useTheme} from '../../contexts/ThemeContext';
 import {useAdminAuth} from '../../contexts/AdminAuthContext'
-import {editResourceWithAdminAuth,} from '../../utils/resource'
+import {editResourceWithAdminAuth,deleteResourceWithAdminAuth} from '../../utils/resource'
 import {ScrollViewH,ScrollViewV,FlexH,GapV,StripedList,ThemeButton,IconButton,Loader,Spinner} from '../../components/styles/Admin.style'
 import {getAheadLocalDateTime,renderLocalTimeFromUTC,getLocalDateTimeFromUTC} from '../../utils/date'
 import SwitchItem from '../../components/Switch'
