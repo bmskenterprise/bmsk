@@ -1,6 +1,5 @@
 import {useEffect,useState} from 'react';
 import {useNavigate} from 'react-router-dom'
-//import {Form,Button,} from 'react-bootstrap';
 import {BsPlusLg} from 'react-icons/bs';
 //import Pages from "../../components/Pagination";
 import { useTheme } from '../../contexts/ThemeContext';
@@ -9,25 +8,26 @@ import {FlexH,Icon,TinyIcon,IconButton,Loader,Spinner} from '../../components/st
 import {getAheadLocalDate} from '../../utils/date'
 import DriveForm from './DriveForm';
 import DriveList from './DriveList';
-//import useArrayFetch from '../../hooks/useArrayFetch';
+import url from '../../config/url';
+import useFetch from '../../hooks/useFetch';
 
  export default () =>{
     const navigate = useNavigate() 
     const init = {opt:'',icon:''/*,expireDate:(new Date()).setDate((new Date()).getDate()+30).toISOString().slice(0, 10)title:'', price:'',  commission:'',  expireDate: new Date()*/};
     //const [queryRef,statusRef,limitRef] = [useRef(null),useRef(null),useRef(null)];
     const {themeData,modeData:{backPrimary,textPrimary}} = useTheme();
-    const {fetchDriveSummary,driveSummary,loading} = useTelecom();
     //const {icons} = useTelecom();
-    const [hasStack, setHasStack] = useState(false);
+     const [hasStack,setHasStack] = useState(false);
     //const {data} = useArrayFetch();
     const [initData,setInitData] = useState(init);
-    const [currentTelecom, setCurrentTelecom] = useState({name:'',icon:''});
+     const [currentTelecom,setCurrentTelecom] = useState({name:'',icon:''});
     //const [driveSummary, setDriveSummary] = useState([]);
     //const [packList, setPackList] = useState({drives:[],currentPage:1,totalPage:1,limit:20,query:''});
+    const {data,fetchLoader} = useFetch([url.urlDriveSummary]);
       
 
-    useEffect(()=>{fetchDriveSummary();
-        /*initDriveFilter({status:'active',limit:20,query:''});
+    /*useEffect(()=>{fetchDriveSummary();
+        initDriveFilter({status:'active',limit:20,query:''});
         const handleBeforeUnload = (e) => {
             if (!hasStack) return;
             e.preventDefault();
@@ -36,8 +36,8 @@ import DriveList from './DriveList';
         };
         window.addEventListener('popstate', handleBeforeUnload);
         fetchDriveSummary();
-        return () => window.removeEventListener('popstate', handleBeforeUnload);*/
-    },[])
+        return () => window.removeEventListener('popstate', handleBeforeUnload);
+    },[])*/
     //window.removeEventListener('popstate', handleBeforeUnload);
     /*const filter = e=>{
         e.preventDefault()
@@ -61,16 +61,18 @@ import DriveList from './DriveList';
         //setHasStack(false)
     }
     
-    return <div style={{background:backPrimary, color:textPrimary}}><h3 style={{marginBottom:'4rem'}}>Manage Drive</h3>
+
+    {/*loading && <Loader><Spinner/></Loader>  */}
+     return <div style={{background:backPrimary,color:textPrimary}}><h3 style={{marginBottom:'4rem'}}>Manage Drive</h3>
         {/* <Sidebar></Sidebar>
         <Col xs={9}> */}
         {/*(!Object.keys(initData).includes('id')&&!hasStack) ? <table><tbody>*/}
-            <div>{driveSummary?.map(({icon,opt,active,driveCount},i)=> <FlexH x='space-between' key={i} style={{marginBottom:'2rem',color:active?textPrimary:'grey'}}>
+            <div>{data?.map(({id,name,icon,active,driveCount})=> <FlexH x='space-between' key={id} style={{marginBottom:'2rem',color:active?textPrimary:'grey'}}>
                 {/* <td>{icon}</td> */}
-                <div onClick={e=>getDrivesByOpt(opt,driveCount)} style={{color:'#0000ff',cursor:'pointer'}}><TinyIcon src={icon}/>&nbsp;{opt}  <small>({driveCount})</small></div>
+                <div onClick={e=>getDrivesByOpt(name,driveCount)} style={{color:'#0000ff',cursor:'pointer'}}><TinyIcon src={icon}/>&nbsp;{name}  <small>({driveCount})</small></div>
                 {/* <td>{code}</td> 
                 <div style={{width:'3%'}}>{driveCount}</div>*/}
-                <div ><IconButton  onClick={e=>navigate('/dashboard/manage-package/drive/add',{state:{/*...init,*/operator:opt,id:null,title:'',price:'',category:'bundle',commission:'',expireDate:getAheadLocalDate(30)}})} disabled={!active}><BsPlusLg style={{color:textPrimary,fontWeight:'bold',float:'right'}}/></IconButton></div>
+                <div ><IconButton  onClick={e=>navigate('/dashboard/manage-package/drive/add',{state:{/*...init,*/operator:name,id:null,title:'',price:'',category:'bundle',commission:'',expireDate:getAheadLocalDate(30)}})} disabled={!active}><BsPlusLg style={{color:textPrimary,fontWeight:'bold',float:'right'}}/></IconButton></div>
             </FlexH>)}
         </div>{/*</tbody></table>:
             <FlexH x='flex-start' style={{marginBlock:'2rem'}}><Icon src={icons[initData.opt]} x='1.5'/> <h4>{initData.opt}</h4></FlexH>*/}
@@ -96,6 +98,5 @@ import DriveList from './DriveList';
         {/*driveData.drives[0]&& <DriveList telecom={currentTelecom} enableForm={enableForm}/>*/}
         {/*{driveData.pagination.totalPage>1 && <Pages currentPage={driveData.pagination.currentPage} totalPage={driveData.pagination.totalPage} changePage={e=>fetchDrives({limit:driveData.pagination.limit,page:edriveData.currentPage-1})} handleNext={e=>fetchDrives({limit:driveData.limit,page:driveData.currentPage+1})} />}
         </div>}*/}
-    {loading && <Loader><Spinner/></Loader>}  
     </div>
 }
