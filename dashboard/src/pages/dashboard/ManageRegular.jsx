@@ -1,31 +1,31 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useState} from 'react'
 //import {useBlocker} from 'react-router-dom';
 import {useNavigate} from 'react-router-dom';
 import {BsPlusLg} from 'react-icons/bs';
 //import {toast } from 'react-toastify';
-//import url from "../../config/url";
 import {FlexH,Icon,TinyIcon,IconButton,Loader,Spinner} from '../../components/styles/Admin.style'
 //import RegularForm from '../../components/RegularForm';
 //import RegularList from './RegularList';
 //import Pages from '../../components/Pagination'
 import { useTheme } from '../../contexts/ThemeContext';
 import { useTelecom } from '../../contexts/TelecomContext';
-//import { usePack } from '../../contexts/PackContext';
 import {getAheadLocalDate} from '../../utils/date';
+  import useFetch from '../../hooks/useFetch';
+import url from '../../config/url';
 
 export default () => {
     const init = {opt:'',icon:'',/*,expireDate:(new Date()).setDate((new Date()).getDate()+30).toISOString().slice(0, 10)*/};
     const navigate = useNavigate()    //
     const {themeData,modeData:{backPrimary,textPrimary}} = useTheme();
-    const {fetchRegularSummary,regularSummary, } = useTelecom();
     //const {telecoms,icons} = useTelecom();
-    const [hasStack, setHasStack] = useState(false);
-    const [initData, setInitData] = useState(init);
-    const [loading, setLoading] = useState(false);
-    const [currentTelecom,setCurrentTelecom] = useState({name:'',icon:''});
+     //const [hasStack,setHasStack] = useState(false);
+     const [initData,setInitData] = useState(init);
+     const [loading,setLoading] = useState(false);
+    //const [currentTelecom,setCurrentTelecom] = useState({name:'',icon:''});
     //const [regularSummary, setRegularSummary] = useState([]);
     //const [packList, setPackList] = useState({regulars:[],limit:20,currentPage:1,totalPage:1,query:''});
     const formData = {};
+     const {data} = useFetch([url.urlRegularSummary]);
    
         /*const fetchRegularOpts = async () => {
             try {
@@ -38,17 +38,17 @@ export default () => {
         }*/
         //const blocker = useBlocker(({currentLocation, nextLocation})=> hasStack && currentLocation.pathname!=nextLocation.pathname) 
 
-    useEffect(()=>{
-        /*const handleBeforeUnload = (event) => {
+    /*useEffect(()=>{
+        const handleBeforeUnload = (event) => {
             if (!hasStack) return;
             //event.preventDefault();
             setHasStack(false); // শুধু state পরিবর্তন করবে
             window.history.pushState(null, '', window.location.href); // back block করে দিবে
-        };*/
+        };
         //window.addEventListener('popstate', handleBeforeUnload);
         fetchRegularSummary() 
         //return () => window.removeEventListener('popstate', handleBeforeUnload);
-    },[])
+    },[])*/
 
 /*const addRegularPack = async (e) => {
     e.preventDefault();
@@ -99,14 +99,15 @@ export default () => {
         setInitData(prev=>({opt:prev.opt}))
         //setHasStack(true)  //window.removeEventListener('popstate', handleBeforeUnload);
     } 
-    return <div style={{background:backPrimary, color:textPrimary,position:'relative'}}><h3 style={{marginBottom:'4rem'}}>Manage Regular</h3>
+        {/*loading && <Loader><Spinner  /></Loader>*/}
+     return <div style={{background:backPrimary,color:textPrimary,position:'relative'}}><h3 style={{marginBottom:'4rem'}}>Manage Regular</h3>
           <div>
-            {regularSummary?.map(({icon,opt,active,regularCount},i)=> <FlexH x='space-between' key={i} style={{marginBottom:'2rem',color:active?textPrimary:'grey'}}>
+            {data?.map(({id,name,icon,active,regularCount})=> <FlexH x='space-between' key={id} style={{marginBottom:'2rem',color:active?textPrimary:'grey'}}>
                 {/* <td>{icon}</td> */}
-                <div onClick={e=>{getRegularsByOpt(opt,regularCount)}} style={{color:'#0000ff',cursor:'pointer'}}><TinyIcon src={icon}/>&nbsp;{opt}  <small>({regularCount})</small></div>
+                <div onClick={e=>{getRegularsByOpt(name,regularCount)}} style={{color:'#0000ff',cursor:'pointer'}}><TinyIcon src={icon}/>&nbsp;{name}  <small>({regularCount})</small></div>
                 {/* <td>{code}</td> 
                 <div style={{width:'3%'}}></div>*/}
-                <div ><IconButton onClick={e=>navigate('/dashboard/manage-package/regular/add',{state:{/*...init,*/operator:opt,id:null,title:'',price:'',category:'bundle',expireDate:getAheadLocalDate(30)}})} disabled={!active}><BsPlusLg style={{color:textPrimary,fontWeight:'bold'}}/></IconButton></div>
+                <div ><IconButton onClick={e=>navigate('/dashboard/manage-package/regular/add',{state:{/*...init,*/operator:name,id:null,title:'',price:'',category:'bundle',expireDate:getAheadLocalDate(30)}})} disabled={!active}><BsPlusLg style={{color:textPrimary,fontWeight:'bold'}}/></IconButton></div>
             </FlexH>)}
         </div>
             {/*<FlexH style={{marginBlock:'1rem'}}><Icon src={icons[initData.opt]} x='1.5'/> <h4>{initData.opt}</h4></FlexH>}
@@ -115,6 +116,5 @@ export default () => {
             <RegularForm initialData={initData}  handleCancel={cancelForm}/>
         </div>}*/}
         {/*(regularData.regulars[0]&&hasStack)&& <RegularList telecom={currentTelecom} enableForm={enableForm}/>*/}
-        {loading && <Loader><Spinner  /></Loader>}
     </div>
 }
