@@ -102,7 +102,7 @@ export default () => {
         {/*loading && <Loader><Spinner  /></Loader>*/}
      return <div style={{background:backPrimary,color:textPrimary,position:'relative'}}><h3 style={{marginBottom:'4rem'}}>Manage Regular</h3>
           <div>
-            {data?.map(({id,name,icon,active,regularCount})=> <FlexH x='space-between' key={id} style={{marginBottom:'2rem',color:active?textPrimary:'grey'}}>
+            {data?.map(({_id,name,icon,active,regularCount})=> <FlexH x='space-between' key={_id} style={{marginBottom:'2rem',color:active?textPrimary:'grey'}}>
                 {/* <td>{icon}</td> */}
                 <div onClick={e=>{getRegularsByOpt(name,regularCount)}} style={{color:'#0000ff',cursor:'pointer'}}><TinyIcon src={icon}/>&nbsp;{name}  <small>({regularCount})</small></div>
                 {/* <td>{code}</td> 
