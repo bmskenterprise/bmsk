@@ -3,7 +3,7 @@ import {useNavigate} from 'react-router-dom'
 import {BsPlusLg} from 'react-icons/bs';
 //import Pages from "../../components/Pagination";
 import { useTheme } from '../../contexts/ThemeContext';
-import { useTelecom } from '../../contexts/TelecomContext';
+//import { useTelecom } from '../../contexts/TelecomContext';
 import {FlexH,Icon,TinyIcon,IconButton,Loader,Spinner} from '../../components/styles/Admin.style'// 'react-toastify';
 import {getAheadLocalDate} from '../../utils/date'
 import DriveForm from './DriveForm';
@@ -20,7 +20,7 @@ import useFetch from '../../hooks/useFetch';
      const [hasStack,setHasStack] = useState(false);
     //const {data} = useArrayFetch();
     const [initData,setInitData] = useState(init);
-     const [currentTelecom,setCurrentTelecom] = useState({name:'',icon:''});
+     //const [currentTelecom,setCurrentTelecom] = useState({name:'',icon:''});
     //const [driveSummary, setDriveSummary] = useState([]);
     //const [packList, setPackList] = useState({drives:[],currentPage:1,totalPage:1,limit:20,query:''});
     const {data,fetchLoader} = useFetch([url.urlDriveSummary]);
@@ -67,7 +67,7 @@ import useFetch from '../../hooks/useFetch';
         {/* <Sidebar></Sidebar>
         <Col xs={9}> */}
         {/*(!Object.keys(initData).includes('id')&&!hasStack) ? <table><tbody>*/}
-            <div>{data?.map(({id,name,icon,active,driveCount})=> <FlexH x='space-between' key={id} style={{marginBottom:'2rem',color:active?textPrimary:'grey'}}>
+            <div>{data?.map(({_id,name,icon,active,driveCount})=> <FlexH x='space-between' key={_id} style={{marginBottom:'2rem',color:active?textPrimary:'grey'}}>
                 {/* <td>{icon}</td> */}
                 <div onClick={e=>getDrivesByOpt(name,driveCount)} style={{color:'#0000ff',cursor:'pointer'}}><TinyIcon src={icon}/>&nbsp;{name}  <small>({driveCount})</small></div>
                 {/* <td>{code}</td> 
