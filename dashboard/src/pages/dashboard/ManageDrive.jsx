@@ -3,8 +3,8 @@ import {useNavigate} from 'react-router-dom'
 import {BsPlusLg} from 'react-icons/bs';
 //import Pages from "../../components/Pagination";
 import { useTheme } from '../../contexts/ThemeContext';
-//import { useTelecom } from '../../contexts/TelecomContext';
-import {FlexH,Icon,TinyIcon,IconButton,Loader,Spinner} from '../../components/styles/Admin.style'// 'react-toastify';
+import { useTelecom } from '../../contexts/TelecomContext';
+import {FlexH,StripedList,TinyIcon,IconButton,Loader,Spinner} from '../../components/styles/Admin.style'// 'react-toastify';
 import {getAheadLocalDate} from '../../utils/date'
 import DriveForm from './DriveForm';
 import DriveList from './DriveList';
@@ -16,8 +16,8 @@ import useFetch from '../../hooks/useFetch';
     const init = {opt:'',icon:''/*,expireDate:(new Date()).setDate((new Date()).getDate()+30).toISOString().slice(0, 10)title:'', price:'',  commission:'',  expireDate: new Date()*/};
     //const [queryRef,statusRef,limitRef] = [useRef(null),useRef(null),useRef(null)];
     const {themeData,modeData:{backPrimary,textPrimary}} = useTheme();
-    //const {icons} = useTelecom();
-     const [hasStack,setHasStack] = useState(false);
+    const {telecoms} = useTelecom();
+     //const [hasStack,setHasStack] = useState(false);
     //const {data} = useArrayFetch();
     const [initData,setInitData] = useState(init);
      //const [currentTelecom,setCurrentTelecom] = useState({name:'',icon:''});
@@ -26,6 +26,10 @@ import useFetch from '../../hooks/useFetch';
     const {data,fetchLoader} = useFetch([url.urlDriveSummary]);
       
 
+    const summary = data?.map(s=> {
+        let t = telecoms.find(t=> t._id==s._id);
+        return {...s,name:t.name,icon:t.icon}
+    })
     /*useEffect(()=>{fetchDriveSummary();
         initDriveFilter({status:'active',limit:20,query:''});
         const handleBeforeUnload = (e) => {
@@ -35,14 +39,11 @@ import useFetch from '../../hooks/useFetch';
             window.history.pushState(null, '', window.location.href);
         };
         window.addEventListener('popstate', handleBeforeUnload);
-        fetchDriveSummary();
-        return () => window.removeEventListener('popstate', handleBeforeUnload);
     },[])*/
     //window.removeEventListener('popstate', handleBeforeUnload);
     /*const filter = e=>{
         e.preventDefault()
-        fetchDrives({status:statusRef.current.value,limit:limitRef.current.value,query:queryRef.current.value})
-    }*/
+        fetchDrives({status:statusRef.current.value,limit:limitRef.current.value,query:queryRef.current.value})}*/
     const getDrivesByOpt = (name,driveCount)=>{
         if(driveCount==0){return}
         navigate(`/dashboard/manage-package/drive/${name}?status=active&category=bundle&search=&from=&to=&from-price=&to-price=&limit=20&page=1`)//fetchDrives({opt:name,limit:20,/*limitRef.current.value*/status:'active'});
@@ -52,7 +53,7 @@ import useFetch from '../../hooks/useFetch';
     const initList = (opt,driveCount) =>{
         getDrivesByOpt(opt,driveCount);
         setInitData(prev=>({...prev,opt}))
-        setHasStack(true)
+        //setHasStack(true)
     }
 
 
@@ -64,16 +65,15 @@ import useFetch from '../../hooks/useFetch';
 
     {/*loading && <Loader><Spinner/></Loader>  */}
      return <div style={{background:backPrimary,color:textPrimary}}><h3 style={{marginBottom:'4rem'}}>Manage Drive</h3>
-        {/* <Sidebar></Sidebar>
-        <Col xs={9}> */}
+        {/*<Col xs={9}> */}
         {/*(!Object.keys(initData).includes('id')&&!hasStack) ? <table><tbody>*/}
-            <div>{data?.map(({_id,name,icon,active,driveCount})=> <FlexH x='space-between' key={_id} style={{marginBottom:'2rem',color:active?textPrimary:'grey'}}>
+            <div>{summary?.map(({_id,name,icon,active,driveCount})=> <Stripedlist style={{color:active?textPrimary:'grey'}} key={_id}><FlexH x='space-between'>
                 {/* <td>{icon}</td> */}
-                <div onClick={e=>getDrivesByOpt(name,driveCount)} style={{color:'#0000ff',cursor:'pointer'}}><TinyIcon src={icon}/>&nbsp;{name}  <small>({driveCount})</small></div>
+                <div onClick={e=>getDrivesByOpt(name,driveCount)} style={{color:'#0000ff',cursor:'pointer'}}><TinyIcon src={icon}/>&nbsp;&nbsp;{name}  <small>({driveCount})</small></div>
                 {/* <td>{code}</td> 
                 <div style={{width:'3%'}}>{driveCount}</div>*/}
                 <div ><IconButton  onClick={e=>navigate('/dashboard/manage-package/drive/add',{state:{/*...init,*/operator:name,id:null,title:'',price:'',category:'bundle',commission:'',expireDate:getAheadLocalDate(30)}})} disabled={!active}><BsPlusLg style={{color:textPrimary,fontWeight:'bold',float:'right'}}/></IconButton></div>
-            </FlexH>)}
+            </FlexH></StripedList>)}
         </div>{/*</tbody></table>:
             <FlexH x='flex-start' style={{marginBlock:'2rem'}}><Icon src={icons[initData.opt]} x='1.5'/> <h4>{initData.opt}</h4></FlexH>*/}
         {/*Object.keys(initData).includes('id') && 
