@@ -7,8 +7,8 @@ import {toast} from 'react-toastify';
 import {useTheme} from '../../contexts/ThemeContext';
 import {useAdminAuth} from '../../contexts/AdminAuthContext'
 import {ScrollViewV,Col,FlexH,GapV,GapH,InputField,Stack,ThemeButton,IconButton,Spinner} from '../styles/Admin.style'
-import {modifyAppResource,deleteResource} from '../../utils/resource'
-import fetchArray from '../../hooks/useArrayFetch';
+import {modifyImageResource,editResourceWithAdminAuth,deleteResourceWithAdminAuth} from '../../utils/resource'
+import useFetch from '../../hooks/useFetch';
 import url from '../../config/url';
 import Accordion from './Accordion';
 import SwitchItem from '../Switch'
@@ -28,7 +28,7 @@ export default  () =>{
     const [images,setImages] = useState([]); const [editMode,setEditMode] = useState(false);
     const [hover,setHover] = useState(false);
      const msg = 'You don\'t have modify permission'
-    const {data} = fetchArray(url.urlImageSlider);
+    const {data} = useFetch([url.urlImageSlider]);
      
     useEffect(()=>{data&&setImages(data)}, [data])
                 
@@ -108,27 +108,27 @@ export default  () =>{
             //if(images.some(l=>l.link==image.link))return setLinkError('link already exists');
             if(image.id) editImage(image.id,image.link)
             else addImage()*/
-
     const onSuccess = data =>{
         setEditMode(false)
-        setImages(data)
+        setImages(data.slides)
     };
+    const onRequestDelay = state => setLoading(state)
+
      const toggleImage = (id,status) =>{
-        setLoading(true)
-           fd.append('active',status)
-         modifyResource(`${url.urlImageSlider}/${id}`,fd)
-        setLoading(false)
+        if(!hasAccess) {toast.info(msg);return}
+           //fd.append('active',status)
+        AdminPIN([thememode,themeBackground],{cb:editResourceWithAdminAuth,data:{url:`${url.urlImageSlider}/${id}`,formData:{active:status},onRequestDelay,onSuccess}},'CONFIRM')
     };
     const handleSubmit = e =>{
         e.preventDefault()
-        setLoading(true)
-        image.id ? modifyAppResource(`${url.urlImageSlider}/${image.id}`,fd,onSuccess) : modifyAppResource(url.urlImageSlider,fd,onSuccess)
-        setLoading(false)
+        if(!hasAccess) {toast.info(msg);return}
+        image.id ? AdminPIN([thememode,themeBackground],{cb:modifyImageResource,data:{url:`${url.urlImageSlider}/${image.id}`,formData:fd,onRequestDelay,onSuccess}},'EDIT') : AdminPIN([thememode,themeBackground],{cb:modifyImageResource,data:{url:url.urlImageSlider,formData:fd,onRequestDelay,onSuccess}},'ADD')
+        //setLoading(false)
     };
     const deleteImage = id =>{
-        setLoading(true)
-        AdminPIN([thememode,themeBackground],{cb:deleteResource,data:{url:`${url.urlImageSlider}/${id}`,onSuccess},'DELETE')
-        setLoading(false)
+        if(!hasAccess) {toast.info(msg);return}
+        AdminPIN([thememode,themeBackground],{cb:deleteResourceWithAdminAuth,data:{url:`${url.urlImageSlider}/${id}`,onRequestDelay,onSuccess}},'DELETE')
+        //setLoading(false)
     };
         let content = <div style={{background:backSecondary,color:textSecondary,padding:'0.5rem'}}>
             {/*Object.keys(permission).map((p) => {
@@ -136,13 +136,13 @@ export default  () =>{
             })*/}
             {/*<div style={{background:backSecondary, color:textSecondary}}>*/}
                 <h4 style={{marginBottom:'2rem'}}>Image Slider</h4>
-                <ScrollViewV style={{maxHeight:'30rem'}}>{!editMode&&<FlexH x='space-between' style={{gap:'1rem 0'}}>
+                <ScrollViewV style={{maxHeight:'48rem'}}>{!editMode&&<FlexH x='space-between' style={{gap:'1rem 0'}}>
                     {images?.map(({_id,link,active}) => <Stack key={_id} onMouseOver={e=>setHover(true)} onMouseLeave={e=>setHover(false)} style={{aspectRatio:'4/3',width:'30%',background:`url(${link})`}}>
                         {(hover || !active) && <div onClick={e=>location.pathname=link}  ></div>}
                         {hover && <FlexH x='space-between' y='center' style={{position:'absolute',top:'0',left:'0',zIndex:'3',width:'100%',height:'40%'}}>
                             <SwitchItem  check={active} handleChange={e=>toggleImage(_id,e.target.checked)} hold={loading}/>
-                            <IconButton onClick={e=> {setEditMode(true);setImage({id:_id,link})}}><FaPen /></IconButton>
-                            <IconButton onClick={e=>deleteImage(_id)}><FaTrash /></IconButton>
+                            <IconButton onClick={e=> {setEditMode(true);setImage({id:_id,link})}} disabled={loading}><FaPen/></IconButton>
+                            <IconButton onClick={e=>deleteImage(_id)} disabled={loading}><FaTrash/></IconButton>
                         </FlexH>}
                         </Stack>
                     )}
@@ -151,7 +151,7 @@ export default  () =>{
                 {editMode && <form onSubmit={handleSubmit}>
                     <div  >
                         <div><InputField type='file' style={{width:'100%'}} accept='.jpg, .jpeg, .png, .webp'   onChange={selectImage}/>{/*<span style={{color:'red'}}>{linkError}</span>*/}</div><GapV x='2'/>
-                        <FlexH x='flex-end'><button type='button' onClick={e=>setEditMode(false)}>CANCEL</button><GapH x='1.5'/> <ThemeButton  type='submit' disabled={loading}>{loading?<Spinner  size='1'/>: 'SAVE'}</ThemeButton></FlexH>
+                        <FlexH x='flex-end'><button type='button' onClick={e=>setEditMode(false)}>CANCEL</button><GapH x='2'/> <ThemeButton  type='submit' disabled={loading}>   SAVE</ThemeButton></FlexH>
                     </div>
                 </form>}</ScrollViewV>
             {/*</div>*/}
